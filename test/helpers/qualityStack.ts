@@ -236,7 +236,7 @@ export function stack(arrs: { radarr?: FakeArr; sonarr?: FakeArr }, opts: { safe
         /** A write tool's answer, typed. */
         write: (name: string, args: Record<string, unknown>) => call(name, args) as Promise<WriteAnswer>,
         /** Preview, then confirm with the token it returned: the whole handshake. */
-        async apply(name: string, args: Record<string, unknown>): Promise<{ preview: WriteToolResult; applied: WriteToolResult }> {
+        apply: async (name: string, args: Record<string, unknown>): Promise<{ preview: WriteToolResult; applied: WriteToolResult }> => {
             const first = (await call(name, args)) as WriteAnswer;
             const preview = first.structuredContent;
             const second = (await call(name, { ...args, confirm: preview.confirm_token })) as WriteAnswer;
