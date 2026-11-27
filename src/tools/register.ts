@@ -20,6 +20,10 @@ import {
 import { bothIds, selectMediaServers, type MediaServers } from './mediaServers.ts';
 import { buildCrossChecker } from './crossChecks.ts';
 import { registerAddMedia } from './addMedia.ts';
+import { registerCreateCustomFormat, registerUpdateCustomFormat } from './customFormats.ts';
+import { registerGetCustomFormats, registerGetQualityDefinitions, registerGetQualityProfiles } from './getQualitySettings.ts';
+import { registerUpdateProfileFormatScores } from './updateProfileFormatScores.ts';
+import { registerUpdateQualityDefinition } from './updateQualityDefinition.ts';
 import { registerDeleteEpisodeFiles } from './deleteEpisodeFiles.ts';
 import { registerDeleteMedia } from './deleteMedia.ts';
 import { registerDiagnose } from './diagnose/index.ts';
@@ -206,6 +210,9 @@ export function registerAllTools(server: McpServer, context: ToolContext): void 
     registerGetMetadataIssues(server, context.mediaServers, write.permissions, library, adapters.find(hasBookMetadataIssues));
     registerGetLibrary(server, library, bothIds(context.mediaServers), adapters, context.mediaCards);
     registerGetProfileIssues(server, adapters, instances);
+    registerGetCustomFormats(server, adapters);
+    registerGetQualityProfiles(server, adapters);
+    registerGetQualityDefinitions(server, adapters);
     registerSearchMedia(server, adapters, dataset, context.mediaCards);
     registerDiscoverMedia(server, seerr, dataset, { library, mediaServers: context.mediaServers, plays: context.plays });
 
@@ -244,12 +251,17 @@ export function registerAllTools(server: McpServer, context: ToolContext): void 
     registerDeleteIndexer(server, write, adapters);
     registerBlocklistMedia(server, write, adapters);
     registerFixProfile(server, write, adapters, instances);
+    registerUpdateProfileFormatScores(server, write, adapters);
+    registerCreateCustomFormat(server, write, adapters);
+    registerUpdateCustomFormat(server, write, adapters);
+    registerUpdateQualityDefinition(server, write, adapters);
 }
 
 /** The tools that write (`readOnlyHint: false`). `shapeToolSurface` hides these when none of their services is configured. */
 export const WRITE_TOOLS: ReadonlySet<string> = new Set([
     'add_media',
     'blocklist_media',
+    'create_custom_format',
     'delete_episode_files',
     'delete_indexer',
     'delete_media',
@@ -272,7 +284,10 @@ export const WRITE_TOOLS: ReadonlySet<string> = new Set([
     'trigger_search',
     'trigger_subtitle_search',
     'update_book',
-    'update_media'
+    'update_custom_format',
+    'update_media',
+    'update_profile_format_scores',
+    'update_quality_definition'
 ]);
 
 /** Whether `tools/list` lists `name` on this surface, with its write flag looked up rather than passed by hand. */
@@ -329,5 +344,12 @@ export const TOOL_NAMES = [
     'import_download',
     'delete_indexer',
     'blocklist_media',
-    'fix_profile'
+    'fix_profile',
+    'get_custom_formats',
+    'get_quality_profiles',
+    'get_quality_definitions',
+    'update_profile_format_scores',
+    'create_custom_format',
+    'update_custom_format',
+    'update_quality_definition'
 ] as const;

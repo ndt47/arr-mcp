@@ -27,7 +27,8 @@ const capabilities = (adapter: unknown): string[] =>
 const radarr = [
     'hasBlocklist', 'hasCalendar', 'hasCommandStatus', 'hasDiskSpace', 'hasDownloadTrace', 'hasHealthChecks',
     'hasHistory', 'hasImportExclusions', 'hasLibrary', 'hasLibraryMaintenance', 'hasLibraryScan', 'hasLogs', 'hasManualImport',
-    'hasMediaAdd', 'hasMediaDelete', 'hasMediaDetails', 'hasMediaUpdate', 'hasProfileDiagnostics', 'hasProfileFix', 'hasQueue',
+    'hasMediaAdd', 'hasMediaDelete', 'hasMediaDetails', 'hasMediaUpdate', 'hasProfileDiagnostics', 'hasProfileFix',
+    'hasQualitySettings', 'hasQueue',
     'hasQueueRemove', 'hasReleaseGrab', 'hasReleaseSearch', 'hasScanState', 'hasSearch', 'hasSearchTrigger',
     'hasSeedCriteria', 'hasWanted'
 ];

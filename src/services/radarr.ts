@@ -18,6 +18,15 @@ import {
     readTags
 } from './arrAdd.ts';
 import { readArrProfileDiagnostics, readArrQualityProfile, updateArrQualityProfile } from './arrProfiles.ts';
+import {
+    createArrCustomFormat,
+    listArrCustomFormats,
+    listArrQualityDefinitions,
+    listArrQualityProfileRecords,
+    readArrCustomFormatSchema,
+    updateArrCustomFormat,
+    updateArrQualityDefinitions
+} from './arrFormats.ts';
 import { readArrHistory } from './arrHistory.ts';
 import { compareVersions, parseVersion } from './versions.ts';
 import { arrGrabRecorded, traceArrDownload } from './arrDownloadTrace.ts';
@@ -68,11 +77,16 @@ import {
     type MediaUpdateOptions,
     type MediaUpdateState,
     type MediaDeleteCapable,
+    type ArrCustomFormatDraft,
+    type ArrCustomFormatRecord,
+    type ArrFormatSchemaEntry,
+    type ArrQualityDefinitionRecord,
     type ArrQualityProfileRecord,
     type ProfileDiagnosticsCapable,
     type ProfileDiagnosticsData,
     type ProfileFixCapable,
     type QualityProfile,
+    type QualitySettingsCapable,
     type QueueRemoveCapable,
     type ReleaseCandidate,
     type ReleaseScope,
@@ -156,6 +170,7 @@ export class RadarrAdapter
         ReleaseSearchCapable,
         ProfileDiagnosticsCapable,
         ProfileFixCapable,
+        QualitySettingsCapable,
         SeedCriteriaCapable
 {
     protected readonly scanTask = LIBRARY_SCAN_TASK;
@@ -260,6 +275,34 @@ export class RadarrAdapter
 
     async updateQualityProfile(profile: ArrQualityProfileRecord): Promise<void> {
         return updateArrQualityProfile(this.http, profile);
+    }
+
+    async listQualityProfileRecords(): Promise<ArrQualityProfileRecord[]> {
+        return listArrQualityProfileRecords(this.http);
+    }
+
+    async listCustomFormats(): Promise<ArrCustomFormatRecord[]> {
+        return listArrCustomFormats(this.http);
+    }
+
+    async customFormatSchema(): Promise<ArrFormatSchemaEntry[]> {
+        return readArrCustomFormatSchema(this.http);
+    }
+
+    async createCustomFormat(draft: ArrCustomFormatDraft): Promise<ArrCustomFormatRecord> {
+        return createArrCustomFormat(this.http, draft);
+    }
+
+    async updateCustomFormat(record: ArrCustomFormatRecord): Promise<void> {
+        return updateArrCustomFormat(this.http, record);
+    }
+
+    async listQualityDefinitions(): Promise<ArrQualityDefinitionRecord[]> {
+        return listArrQualityDefinitions(this.http);
+    }
+
+    async updateQualityDefinitions(records: ArrQualityDefinitionRecord[]): Promise<void> {
+        return updateArrQualityDefinitions(this.http, records);
     }
 
     async listCommands(): Promise<CommandStatus[]> {

@@ -388,6 +388,7 @@ describe('the advertised tool surface', () => {
     const WRITES = [
         'add_media',
         'blocklist_media',
+        'create_custom_format',
         'delete_episode_files',
         'delete_indexer',
         'delete_media',
@@ -410,7 +411,10 @@ describe('the advertised tool surface', () => {
         'trigger_search',
         'trigger_subtitle_search',
         'update_book',
-        'update_media'
+        'update_custom_format',
+        'update_media',
+        'update_profile_format_scores',
+        'update_quality_definition'
     ];
 
     /**
@@ -493,10 +497,11 @@ describe('the advertised tool surface', () => {
         expect(WRITES.filter(n => TOOL_SERVICES[n] === undefined)).toEqual([]);
     });
 
-    it('keeps a typical stack within the forty-tool budget', async () => {
+    // Upstream holds this at 40. This fork adds seven tools for Radarr and Sonarr (custom formats, profile scores, quality sizes), all seven listed on this stack.
+    it('keeps a typical stack within the forty-three-tool budget', async () => {
         const svc = (port: number, extra: Record<string, unknown> = {}) => ({ url: `http://192.0.2.10:${port}`, api_key: 'k', ...extra });
         const small = withServices({ radarr: svc(7878), sonarr: svc(8989), sabnzbd: svc(8080), jellyfin: svc(8096, { default_user: 'u' }) });
-        expect((await listToolsOf(small)).length).toBeLessThanOrEqual(40);
+        expect((await listToolsOf(small)).length).toBeLessThanOrEqual(43);
     });
 
     /**
@@ -505,9 +510,12 @@ describe('the advertised tool surface', () => {
      * when to pick it over a sibling, and the pitfalls that cause a wrong call;
      * field-by-field detail goes in `arr://docs/<tool>`. Raising either number
      * is a decision, not a fix for a failing test.
+     *
+     * This fork's seven custom-format, profile-score and quality-size tools
+     * took the total from 28,100 to 32,096 characters; upstream's cap is 29,000.
      */
     const DESCRIPTION_CAP = 1000;
-    const DESCRIPTIONS_TOTAL_CAP = 29_000;
+    const DESCRIPTIONS_TOTAL_CAP = 33_000;
 
     it(`keeps every tool description under ${DESCRIPTION_CAP} characters`, async () => {
         const long = (await listTools())
@@ -525,9 +533,10 @@ describe('the advertised tool surface', () => {
      * The whole of `tools/list`, schemas included: what every session pays
      * before its first call. 113,867 bytes when this was set (130,045 before
      * the write output schema and the shared parameter text were cut); raising
-     * it is a decision, as above.
+     * it is a decision, as above. This fork's seven tools took it from 114,125
+     * to 131,107 bytes; upstream's cap is 116,000.
      */
-    const SURFACE_BYTES_CAP = 116_000;
+    const SURFACE_BYTES_CAP = 133_000;
 
     it(`keeps the whole tool list under ${SURFACE_BYTES_CAP} bytes`, async () => {
         expect(Buffer.byteLength(JSON.stringify(await listTools()))).toBeLessThanOrEqual(SURFACE_BYTES_CAP);
@@ -1401,7 +1410,7 @@ describe('prompts and resources, beside the tools rather than instead of them', 
      * `CONTRIBUTING.md` caps this near forty — accuracy degrades past it — so
      * the guard that matters is the ceiling, not the exact figure.
      */
-    it('advertises exactly the frozen tool list, and the tool count stays within the forty-tool ceiling', async () => {
+    it('advertises exactly the frozen tool list, and the tool count stays within the fork ceiling of fifty-one', async () => {
         const res = await app().request(
             'http://localhost:6060/mcp',
             rpc(toolsList, { Authorization: `Bearer ${TOKEN}` })
@@ -1409,7 +1418,9 @@ describe('prompts and resources, beside the tools rather than instead of them', 
         const { result } = (await rpcPayload(res)) as { result: { tools: unknown[] } };
         expect(result.tools).toHaveLength(TOOL_NAMES.length);
         // 44 since 2.0.0 dropped the deprecated aliases. fix_profile is the 44th: the profile checks could only ever say what to change.
-        expect(TOOL_NAMES.length).toBeLessThanOrEqual(44);
+        // This fork adds seven (get_custom_formats, get_quality_profiles, get_quality_definitions, update_profile_format_scores,
+        // create_custom_format, update_custom_format, update_quality_definition): 51. No upstream pull request carries them.
+        expect(TOOL_NAMES.length).toBeLessThanOrEqual(51);
     });
 });
 

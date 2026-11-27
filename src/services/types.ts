@@ -292,6 +292,58 @@ export interface ProfileFixCapable {
 export const hasProfileFix = (a: ServiceAdapter): a is ServiceAdapter & ProfileFixCapable =>
     typeof (a as Partial<ProfileFixCapable>).updateQualityProfile === 'function';
 
+/** One condition of a custom format, as the *arr sends it. `fields` is the API's list of `{ name, value, ... }`, never the object TRaSH Guides publishes. */
+export type ArrConditionRecord = {
+    name: string;
+    implementation: string;
+    negate: boolean;
+    required: boolean;
+    fields: ({ name: string; value?: unknown } & Record<string, unknown>)[];
+} & Record<string, unknown>;
+
+/** A custom format whole, as the *arr sends it. A write sends it back with what changed, so fields this code does not name are kept. */
+export type ArrCustomFormatRecord = {
+    id: number;
+    name: string;
+    specifications: ArrConditionRecord[];
+} & Record<string, unknown>;
+
+/** What a new custom format is posted as: the record before the *arr gives it an id. */
+export type ArrCustomFormatDraft = Omit<ArrCustomFormatRecord, 'id'>;
+
+/** A condition type the *arr offers (`/customformat/schema`): its implementation name and the field names it reads. */
+export type ArrFormatSchemaEntry = { implementation: string; fields: string[] };
+
+/** A quality definition whole. Sizes are megabytes per minute of runtime; a `null` maximum is no limit. */
+export type ArrQualityDefinitionRecord = {
+    id: number;
+    title?: string | null;
+    minSize?: number | null;
+    maxSize?: number | null;
+    preferredSize?: number | null;
+} & Record<string, unknown>;
+
+/**
+ * Radarr's and Sonarr's custom formats, quality profiles and quality
+ * definitions: everything `get_custom_formats`, `get_quality_profiles`,
+ * `get_quality_definitions` and the four tools that change them need.
+ *
+ * Deletes are not here. A profile is changed through `ProfileFixCapable`.
+ */
+export interface QualitySettingsCapable {
+    listQualityProfileRecords(): Promise<ArrQualityProfileRecord[]>;
+    listCustomFormats(): Promise<ArrCustomFormatRecord[]>;
+    customFormatSchema(): Promise<ArrFormatSchemaEntry[]>;
+    createCustomFormat(draft: ArrCustomFormatDraft): Promise<ArrCustomFormatRecord>;
+    updateCustomFormat(record: ArrCustomFormatRecord): Promise<void>;
+    listQualityDefinitions(): Promise<ArrQualityDefinitionRecord[]>;
+    updateQualityDefinitions(records: ArrQualityDefinitionRecord[]): Promise<void>;
+}
+
+export const hasQualitySettings = (a: ServiceAdapter): a is ServiceAdapter & QualitySettingsCapable =>
+    typeof (a as Partial<QualitySettingsCapable>).listCustomFormats === 'function' &&
+    typeof (a as Partial<QualitySettingsCapable>).updateQualityDefinitions === 'function';
+
 export type MissingLanguage = { name: string; code2: string; forced: boolean; hearingImpaired: boolean };
 
 export type SubtitleGap = {

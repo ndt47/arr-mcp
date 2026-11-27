@@ -101,6 +101,13 @@ A write is listed only when one of these is configured, and a read too with `too
 | `delete_indexer` ✎ | Prowlarr |
 | `blocklist_media` ✎ | Radarr, Sonarr, Lidarr, Seerr |
 | `fix_profile` ✎ | Radarr, Sonarr, Whisparr |
+| `get_custom_formats` | Radarr, Sonarr |
+| `get_quality_profiles` | Radarr, Sonarr |
+| `get_quality_definitions` | Radarr, Sonarr |
+| `update_profile_format_scores` ✎ | Radarr, Sonarr |
+| `create_custom_format` ✎ | Radarr, Sonarr |
+| `update_custom_format` ✎ | Radarr, Sonarr |
+| `update_quality_definition` ✎ | Radarr, Sonarr |
 
 What `kind` means, and which services hold it. A `kind` field offers only the kinds a configured service holds.
 
