@@ -47,6 +47,10 @@ write, and says which permission to enable.
 | `retry_download` | safe | `safe_write` |
 | `set_watched` | safe | `safe_write` |
 | `sync_database` | safe | `safe_write` |
+| `update_profile_format_scores` | safe | `safe_write` |
+| `create_custom_format` | safe | `safe_write` |
+| `update_custom_format` | safe | `safe_write` |
+| `update_quality_definition` | safe | `safe_write` |
 | `remove_blocklist_item` | safe | `safe_write` |
 | `manage_indexer` | safe | `safe_write` |
 | `delete_indexer` | destructive | `destructive` |
@@ -88,6 +92,14 @@ grabs from then on, and the old minimum comes back only by editing it by hand;
 the preview shows it. It changes one number, the minimum custom format score,
 and refuses a finding that no longer holds. It also refuses or warns when
 Profilarr would overwrite it ([`fix_profile`](tools.md#fix_profile)).
+
+`update_profile_format_scores`, `create_custom_format`, `update_custom_format`
+and `update_quality_definition` are safe even though they change what an
+instance grabs, and `fix_profile` is not: each preview lists every old value
+and the audit row keeps them, so putting a profile, format or size back is the
+same call with the old numbers. None of them deletes anything; a custom format
+is removed in the arr. Where Profilarr syncs the instance, its next run can put
+the old values back, and the preview says Profilarr is configured.
 
 `delete_media` on a Grimmory book always deletes the files. Grimmory has no
 keep-files option, so the call needs `delete_files: true` and is refused
@@ -408,6 +420,18 @@ exercise. Where the tool has its own section, the same path carries an
 | `fix_profile` | `sonarr` | The profile write | Sonarr's profile list is recorded read-only; the `PUT` was captured only on Radarr, so on Sonarr it is unproven live |
 | `fix_profile` | `whisparr` | The profile read and write | No Whisparr on the maintainer's stack; shares the code and path with Radarr, whose exchange was captured, but was not captured itself |
 | `fix_profile` | `lidarr` | The profile write | The profile read is proven on Lidarr 3.1.6; the `PUT` shares Radarr's code and path but was not sent, and the live instance has no custom formats to give a floor finding |
+| `get_custom_formats` | `radarr` | The `/customformat` list | Never run against a live Radarr; the tests use a list built from the API spec and the upstream controllers |
+| `get_custom_formats` | `sonarr` | The `/customformat` list | Never run against a live Sonarr; the tests use a list built from the API spec and the upstream controllers |
+| `get_quality_definitions` | `radarr` | The `/qualitydefinition` list | Never run against a live Radarr; built from the API spec and the upstream controllers |
+| `get_quality_definitions` | `sonarr` | The `/qualitydefinition` list | Never run against a live Sonarr; built from the API spec and the upstream controllers |
+| `update_profile_format_scores` | `radarr` | The profile `PUT` with scores, cutoff and minimums changed | The tests use a trimmed copy of a captured Radarr profile and the fake's own answer; the `PUT` was captured only for `fix_profile` |
+| `update_profile_format_scores` | `sonarr` | The profile `PUT` | Sonarr's profile list is recorded read-only; the `PUT` was never captured on Sonarr |
+| `create_custom_format` | `radarr` | The condition schema read and the `POST` | No capture of `/customformat/schema` or `/customformat`; the tests use shapes built from the API spec and the upstream controllers |
+| `create_custom_format` | `sonarr` | The condition schema read and the `POST` | No capture of `/customformat/schema` or `/customformat`; the tests use shapes built from the API spec and the upstream controllers |
+| `update_custom_format` | `radarr` | The format `PUT` | No capture of `/customformat`; built from the API spec and the upstream controllers |
+| `update_custom_format` | `sonarr` | The format `PUT` | No capture of `/customformat`; built from the API spec and the upstream controllers |
+| `update_quality_definition` | `radarr` | The bulk `PUT /qualitydefinition/update` | No capture of `/qualitydefinition`; built from the API spec and the upstream controllers |
+| `update_quality_definition` | `sonarr` | The bulk `PUT /qualitydefinition/update` | No capture of `/qualitydefinition`; built from the API spec and the upstream controllers |
 | `blocklist_media` | `sonarr` | Adding and removing an import exclusion | The list read is checked against a live Sonarr 4.0; the writes were not run |
 | `blocklist_media` | `lidarr` | Import exclusions | No Lidarr on the maintainer's stack; written from Lidarr's spec |
 | `set_watched` | `grimmory` | Marking a book read or unread | The test response is a hand-made mock; no live book has been changed |

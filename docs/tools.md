@@ -2704,6 +2704,136 @@ and path with Radarr.
 **Unverified live** (Lidarr): the write. The read is proven on 3.1.6, whose
 profiles have the same `minFormatScore` and `formatItems` fields.
 
+## `get_custom_formats`
+
+Radarr and Sonarr custom formats, the conditions that score a release. Takes
+`service`, `instance`, `id` (one format), `name` (those containing it, ignoring
+case), `detail`, `limit` and `offset`. Every instance of the service is asked;
+one that is down is named in `degraded` and the rest still answer.
+
+`minimal` gives id, name, renaming flag and how many conditions. `standard`
+adds the condition types with a count of each. `full` gives every condition in
+the shape TRaSH Guides publishes it, `fields` as an object, which is also what
+`create_custom_format` and `update_custom_format` take back. Names and condition
+text are untrusted and fenced. Scores are not here: they are on the profiles,
+[`get_quality_profiles`](#get_quality_profiles).
+
+**Unverified live** (Radarr): the `/customformat` list. The tests use a list
+built from the API spec, not a capture.
+
+**Unverified live** (Sonarr): the `/customformat` list, likewise.
+
+## `get_quality_profiles`
+
+Radarr and Sonarr quality profiles with how they score and gate releases: the
+minimum, cutoff and upgrade scores (`minFormatScore`, `cutoffFormatScore`,
+`minUpgradeFormatScore`), the cutoff quality and what each custom format is
+worth. Takes `service`, `instance`, `id`, `detail`, `limit` and `offset`.
+
+`minimal` gives the gates and how many formats are scored. `standard` adds the
+qualities the profile allows, with the ids `update_profile_format_scores`
+takes as `cutoff`, and the formats with a score other than zero, best first.
+`full` gives every quality and group, allowed or not, and every format with its
+score. The profile list is a capture of both Radarr and Sonarr.
+
+For findings about a floor, [`get_profile_issues`](#get_profile_issues).
+
+## `get_quality_definitions`
+
+Radarr and Sonarr size limits per quality: minimum, preferred and maximum, in
+megabytes per minute of runtime, lowest quality first. A maximum of `null` is no
+limit. Takes `service`, `instance`, `id`, `limit` and `offset`. This is the
+bitrate ceiling a release is held to before any score counts.
+
+**Unverified live** (Radarr): the `/qualitydefinition` list. The tests use a
+list built from the API spec, not a capture.
+
+**Unverified live** (Sonarr): the `/qualitydefinition` list, likewise.
+
+## `update_profile_format_scores`
+
+Sets what custom formats score on one quality profile, and the profile's
+minimum, cutoff and upgrade scores and cutoff quality. Takes `service`,
+`instance`, `profile` and any of `scores` (a list of `{ format, score }`),
+`min_format_score`, `cutoff_format_score`, `min_upgrade_format_score` (at least
+1) and `cutoff`. Radarr and Sonarr.
+
+The profile is read, changed in those fields and sent back whole, so nothing
+else on it moves. The preview lists every old and new value. It refuses, with
+the reason and before any token, what the arr would refuse at the write: a
+format the profile does not list, a format given twice, a `cutoff` that is not
+an allowed quality or group, and a minimum no release can reach. A request that
+changes nothing is a no-op with no token. The confirm token is bound to the
+profile as previewed: one edited since gives a fresh preview, and one that
+changes between the confirm and the write is refused.
+
+Safe tier, unlike [`fix_profile`](#fix_profile): the preview and the audit row
+keep every old value, so calling it again with them puts the profile back. A
+higher score can make the next search replace a file already on disk. Where
+Profilarr syncs the instance its next run can put the old values back, and the
+preview says Profilarr is configured.
+
+**Unverified live** (Radarr): the write. The profile `PUT` is captured for
+`fix_profile`; this tool sends it with different fields.
+
+**Unverified live** (Sonarr): the write. Sonarr's profile list is recorded
+read-only; the `PUT` was never captured on Sonarr.
+
+## `create_custom_format`
+
+Creates a custom format from TRaSH Guides JSON. Takes `service`, `instance` and
+`custom_format`: the guide's object as published, `fields` as an object. Keys
+that start with `trash_` ride along and are ignored, so a guide's suggested
+scores are never applied; score the format with `update_profile_format_scores`.
+Any other unknown key is refused, not dropped.
+
+Every condition type and field name is checked at the preview against the
+instance's own `/customformat/schema`, because the arr leaves a field name it
+does not know at its default without saying so (a misspelt `exceptLanguage`
+would save as false). A name already in use is refused. A new format scores 0
+on every profile, so no grab changes until a profile scores it. Safe tier. No
+delete tool: a format is removed in the arr.
+
+**Unverified live** (Radarr): the `POST` and the schema read.
+
+**Unverified live** (Sonarr): the `POST` and the schema read.
+
+## `update_custom_format`
+
+Replaces the name and conditions of one custom format. Takes `service`,
+`instance`, `id` and `custom_format`, the same object `create_custom_format`
+takes: the whole new format, so a condition left out is removed. The preview
+lists each condition added, removed or changed, with the old value, and that
+list is the way to undo it. The same schema check applies, and a name another
+format holds is refused. Scores on the profiles are untouched.
+
+The format is read again at the confirm and sent back whole with only name,
+renaming flag and conditions replaced; one that changed since the preview is
+refused rather than written over. Safe tier.
+
+**Unverified live** (Radarr): the `PUT`.
+
+**Unverified live** (Sonarr): the `PUT`.
+
+## `update_quality_definition`
+
+Sets the minimum, preferred and maximum size of one or several qualities, in
+megabytes per minute of runtime. Takes `service`, `instance` and `definitions`,
+a list of `{ id, min_size, preferred_size, max_size }`; a size left out keeps
+its value, `null` on `max_size` is no limit and on `preferred_size` unset. One
+bulk request, so every change lands or none does.
+
+Refused at the preview: a negative size, a minimum above the preferred size, a
+preferred size above the maximum, a minimum above the maximum, an unknown id
+and an id given twice. The arr's own upper limit is not checked here; its
+rejection arrives with the confirm. The confirm is bound to the sizes as
+previewed. No file on disk is touched; a release outside the limits is rejected
+when it is next considered. Safe tier.
+
+**Unverified live** (Radarr): the bulk `PUT /qualitydefinition/update`.
+
+**Unverified live** (Sonarr): the bulk `PUT /qualitydefinition/update`.
+
 ## `sync_database`
 
 The only write on Profilarr, and it reaches Profilarr alone, never Radarr or
