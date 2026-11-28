@@ -194,18 +194,40 @@ describe('update_media on Lidarr', () => {
         expect(sent.find(s => s.method === 'PUT')?.body).toEqual({ artistIds: [101], metadataProfileId: 2, moveFiles: false });
     });
 
-    // A refresh after a narrower profile deletes albums the tool cannot put
-    // back as they were, so only that field needs the destructive tier.
-    it('needs the destructive tier for a metadata profile, and only safe_write without one', async () => {
-        const safeOnly = updateMedia([lidarr().adapter], false);
-        await expect(safeOnly({ service: 'lidarr', id: '101', metadata_profile: 'None' })).rejects.toThrow(
-            /permissions\.destructive: true/
-        );
-        const profile = await safeOnly({ service: 'lidarr', id: '101', quality_profile: 'Quality profile 11' });
-        expect(profile.structuredContent.tier).toBe('safe');
+    // A metadata profile is safe tier like every other field: safe_write is
+    // enough to preview and to apply it, with the same preview, confirm token
+    // and audit row. The preview still says what the next refresh removes.
+    it('takes only safe_write for a metadata profile, as for any other field', async () => {
+        const { adapter, sent } = lidarr();
+        const safeOnly = updateMedia([adapter], false);
 
-        const both = await updateMedia([lidarr().adapter])({ service: 'lidarr', id: '101', metadata_profile: 'None' });
-        expect(both.structuredContent.tier).toBe('destructive');
+        const preview = await safeOnly({ service: 'lidarr', id: '101', metadata_profile: 'None' });
+        expect(preview.structuredContent.tier).toBe('safe');
+        expect(preview.structuredContent.applied).toBe(false);
+        expect(preview.structuredContent.confirm_token).toBeTruthy();
+        expect(sent.filter(s => s.method === 'PUT')).toHaveLength(0);
+
+        const applied = await safeOnly({ service: 'lidarr', id: '101', metadata_profile: 'None', confirm: preview.structuredContent.confirm_token });
+        expect(applied.structuredContent.tier).toBe('safe');
+        expect(applied.structuredContent.applied).toBe(true);
+        expect(sent.find(s => s.method === 'PUT')?.body).toEqual({ artistIds: [101], metadataProfileId: 2, moveFiles: false });
+        expect(applied.structuredContent.audit_id).toBeDefined();
+
+        // Alongside another field the call is no more than safe, either.
+        const both = await safeOnly({ service: 'lidarr', id: '101', metadata_profile: 'None', quality_profile: 'Quality profile 11' });
+        expect(both.structuredContent.tier).toBe('safe');
+    });
+
+    // Safe tier does not make the effect smaller, and the preview does not say
+    // less: the profile it leaves, the profile it goes to, and what a refresh
+    // then removes.
+    it('records the old profile in the preview of a safe-tier switch', async () => {
+        const { adapter } = lidarr({ '/api/v1/artist/101': { ...ARTIST, metadataProfileId: 2 }, '/api/v1/metadataprofile': BROADER });
+        const { structuredContent } = await updateMedia([adapter], false)({ service: 'lidarr', id: '101', metadata_profile: 'Everything' });
+        expect(structuredContent.tier).toBe('safe');
+        expect(structuredContent.effects.join(' ')).toContain('Switches the metadata profile from <<untrusted:lidarr.name>>None');
+        expect(structuredContent.effects.join(' ')).toContain('to <<untrusted:lidarr.name>>Everything');
+        expect(structuredContent.effects.join(' ')).toContain('Any album the new profile leaves out is removed then');
     });
 
     // `None` empties the album list, so the refresh removes every album

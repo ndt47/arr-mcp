@@ -3569,11 +3569,13 @@ preview says so.
 unknown label is refused, listing the ones that exist: nothing here creates a
 tag.
 
-Safe tier. Every field is one the same tool sets back, and a move loses
-nothing: the undo is moving it back. A Lidarr metadata profile is the one
-exception, and a call that changes it needs the destructive tier: once a
-refresh has removed albums, switching back brings them in without their old
-flags, which the preview says. A request that would change
+Safe tier, every field, so `safe_write` is enough. Every field is one the same
+tool sets back, and a move loses nothing: the undo is moving it back. A Lidarr
+metadata profile is the one exception to that: once a refresh has removed
+albums, switching back brings them in without their old flags. It stays safe
+tier, with the same preview, confirm token and audit row as any other field, and
+the preview names the profile it switches from and says what the refresh
+removes. A request that would change
 nothing is a no-op, and a request naming no field at all is refused rather than
 previewed.
 

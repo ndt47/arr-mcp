@@ -418,12 +418,12 @@ describe('the advertised tool surface', () => {
     ];
 
     /**
-     * Of those, the nine whose effect cannot be undone by calling again.
+     * Of those, the eight whose effect cannot be undone by calling again.
      * `fix_profile` is here because the old minimum is put back only by hand.
      * `blocklist_media` is here for its `remove`, which Seerr carries out by
      * deleting the title's requests and issues; its `add` is safe tier.
-     * `update_media` is here for a Lidarr `metadata_profile`; every other
-     * field is safe tier.
+     * `update_media` is not here: every field is safe tier, a Lidarr
+     * `metadata_profile` included.
      *
      * `fix_metadata` is the one that destroys no *file*: it replaces metadata
      * with `replaceAllMetadata`, so what it overwrites — including anything
@@ -438,8 +438,7 @@ describe('the advertised tool surface', () => {
         'delete_request',
         'fix_metadata',
         'fix_profile',
-        'remove_queue_item',
-        'update_media'
+        'remove_queue_item'
     ];
 
     /**

@@ -38,7 +38,7 @@ write, and says which permission to enable.
 | `trigger_subtitle_search` | safe | `safe_write` |
 | `respond_to_request` | safe | `safe_write` |
 | `add_media` | safe | `safe_write` |
-| `update_media` | safe; destructive with a Lidarr `metadata_profile` | `safe_write`; `destructive` with a metadata profile |
+| `update_media` | safe | `safe_write` |
 | `update_book` | safe | `safe_write` |
 | `set_monitoring` | safe | `safe_write` |
 | `grab_release` | safe | `safe_write` |
@@ -131,10 +131,12 @@ starts multi-gigabyte downloads, is safe for the same reason. The preview names
 the source and the destination. A Lidarr metadata profile is
 the one field it cannot always set back: once a refresh has removed the albums
 the new profile leaves out, switching back brings them in again as new albums,
-without their old flags. A call that changes it is destructive tier, so it needs
-`destructive` on that Lidarr. A Lidarr root folder change with
-`move_files: false` stays safe tier, though it can rewrite recorded track paths
-in a way switching back does not restore; the preview says so
+without their old flags. It is safe tier all the same, so `safe_write` is
+enough: the preview names the profile it switches from and says what the next
+refresh removes, and the confirm token and the audit row are the same as for
+any other field. A Lidarr root folder change with
+`move_files: false` stays safe tier too, though it can rewrite recorded track
+paths in a way switching back does not restore; the preview says so
 ([`update_media`](tools.md#update_media)).
 
 `update_book` edits a Grimmory book's title, authors, series and

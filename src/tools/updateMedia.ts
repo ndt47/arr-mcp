@@ -25,16 +25,16 @@ import { targetInput, serviceTarget } from './serviceTarget.ts';
  * `add_media`'s counterpart, and the only way to change a **Radarr** item's
  * monitoring at all; `set_monitoring` covers series and artists, never films.
  *
- * Safe tier. Every field here is one the same tool can set back, and the one
- * that touches disk (a root folder change) asks the service to *move* the
- * files, which loses nothing and is undone by moving them back. `add_media`,
- * which starts multi-gigabyte downloads, is safe on the same reasoning. The
- * preview still spells the move out, because "change the root folder" reads
- * cheaper than it is. A Lidarr metadata profile is the exception, and the one
- * field that makes the call destructive: switching to a narrower profile lets
- * the next refresh delete the albums it leaves out, and switching back brings
- * them in again as new albums, without their old flags (see
- * `metadataProfileEffect`). The same tool cannot set that back.
+ * Safe tier, every field. The one that touches disk (a root folder change) asks
+ * the service to *move* the files, which loses nothing and is undone by moving
+ * them back. `add_media`, which starts multi-gigabyte downloads, is safe on the
+ * same reasoning. The preview still spells the move out, because "change the
+ * root folder" reads cheaper than it is. A Lidarr metadata profile is safe tier
+ * too, though it is the one field the same tool cannot always set back:
+ * switching to a narrower profile lets the next refresh remove the albums it
+ * leaves out, and switching back brings them in again as new albums, without
+ * their old flags (see `metadataProfileEffect`). The preview says so, and names
+ * the profile it switches from.
  *
  * A Lidarr `move_files: false` change stays safe. It can leave the track files'
  * recorded paths at the new root folder (see `pointedWithoutMoving`), which the
@@ -200,7 +200,7 @@ export function registerUpdateMedia(
         inputSchema: UpdateMediaInput,
         target: { adapters, to: TARGET },
         operation: 'update_media',
-        tier: ({ metadata_profile }) => (metadata_profile === undefined ? 'safe' : 'destructive'),
+        tier: 'safe',
 
         async plan(
             {
